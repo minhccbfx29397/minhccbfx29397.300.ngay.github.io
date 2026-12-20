@@ -1,0 +1,2536 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Người Mình Cần Tìm — Album Lật Sách &amp; Trái Tim 3D</title>
+
+  <!-- Tải Tailwind CSS phục vụ bố cục responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tải phông chữ sang trọng hỗ trợ đầy đủ dấu tiếng Việt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tải Three.js để tạo hiệu ứng hạt trái tim & phong bì 3D -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       BIẾN MÀU & NỀN ĐỎ NHUNG SANG TRỌNG (TRƠN MỊN, KHÔNG HỌA TIẾT)
+    ========================================================================= */
+    :root {
+      --bg-red-center: #7a0c1f;
+      --bg-red-mid: #530714;
+      --bg-red-edge: #2f030b;
+      --gold-light: #fae4aa;
+      --gold-mid: #e4be70;
+      --gold-dark: #a67c32;
+      --ivory-top: #fdf7ee;
+      --ivory-bottom: #f3e6d3;
+      --ink-dark: #4f141e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Cho phép chọn/gõ chữ tự nhiên trong các ô nhập câu hỏi */
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      color: #fff6ea;
+      /* Nền đỏ rượu vang trơn mịn, hoàn toàn không thêm họa tiết */
+      background: radial-gradient(circle at 50% 34%, var(--bg-red-center) 0%, var(--bg-red-mid) 54%, var(--bg-red-edge) 100%);
+    }
+
+    .font-serif-luxury {
+      font-family: "Playfair Display", Georgia, serif;
+    }
+
+    .font-poem {
+      font-family: "Cormorant Garamond", Georgia, serif;
+    }
+
+    /* =========================================================================
+       CÁC MÀN HÌNH CHÍNH (COVER / ALBUM / TRÁI TIM 3D)
+    ========================================================================= */
+    .view-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+      z-index: 10;
+    }
+
+    .view-screen.hidden-view {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Trang đầu có thể cuộn nhẹ trên điện thoại màn hình nhỏ */
+    #viewCover {
+      overflow-y: auto;
+      justify-content: flex-start;
+    }
+
+    /* =========================================================================
+       NÚT BẤM & THANH CÔNG CỤ SANG TRỌNG
+    ========================================================================= */
+    .btn-gold {
+      background: linear-gradient(135deg, #f8e2a6 0%, #dfc073 52%, #b98a3b 100%);
+      color: #3e050f;
+      border: 1px solid rgba(255, 240, 199, 0.72);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+      cursor: pointer;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44), 0 0 18px rgba(240, 200, 118, 0.28);
+    }
+
+    .btn-gold:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn-ruby {
+      background: linear-gradient(145deg, rgba(128, 16, 36, 0.92) 0%, rgba(72, 6, 18, 0.96) 100%);
+      color: #fae4aa;
+      border: 1px solid rgba(235, 198, 122, 0.44);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+      transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+      cursor: pointer;
+    }
+
+    .btn-ruby:hover {
+      transform: translateY(-2px);
+      border-color: rgba(250, 228, 170, 0.78);
+    }
+
+    .btn-ruby:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .icon-pill {
+      background: rgba(58, 5, 14, 0.72);
+      border: 1px solid rgba(235, 198, 122, 0.4);
+      color: #fae4aa;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .icon-pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(250, 228, 170, 0.75);
+      background: rgba(88, 10, 24, 0.88);
+    }
+
+    /* Sóng nhạc nhỏ trên nút âm thanh */
+    .music-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .music-bars span {
+      width: 2px;
+      height: 4px;
+      border-radius: 2px;
+      background-color: #fae4aa;
+    }
+
+    .music-playing .music-bars span:nth-child(1) {
+      animation: eqBounce 0.7s ease-in-out infinite;
+    }
+
+    .music-playing .music-bars span:nth-child(2) {
+      animation: eqBounce 0.9s ease-in-out 0.15s infinite;
+    }
+
+    .music-playing .music-bars span:nth-child(3) {
+      animation: eqBounce 0.6s ease-in-out 0.3s infinite;
+    }
+
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+
+    /* =========================================================================
+       TRANG 1: KHUNG BÌA & CỔNG 3 CÂU HỎI XÁC NHẬN
+    ========================================================================= */
+    .cover-quiz-panel {
+      position: relative;
+      background: linear-gradient(155deg, rgba(102, 10, 26, 0.96) 0%, rgba(68, 5, 17, 0.98) 100%);
+      border-radius: 20px;
+      border: 1px solid rgba(235, 198, 122, 0.44);
+      box-shadow:
+        0 28px 66px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 232, 178, 0.16);
+    }
+
+    .quiz-input {
+      width: 100%;
+      background: rgba(40, 3, 10, 0.76);
+      color: #fff2db;
+      border: 1px solid rgba(233, 198, 125, 0.38);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+
+    .quiz-input::placeholder {
+      color: rgba(242, 220, 190, 0.45);
+    }
+
+    .quiz-input:focus {
+      border-color: #f3d48b;
+      background: rgba(58, 5, 15, 0.9);
+      box-shadow: 0 0 0 3px rgba(243, 212, 139, 0.22);
+    }
+
+    .shake-error {
+      animation: cardShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes cardShake {
+      10%, 90% { transform: translateX(-4px); }
+      20%, 80% { transform: translateX(6px); }
+      30%, 50%, 70% { transform: translateX(-8px); }
+      40%, 60% { transform: translateX(8px); }
+    }
+
+    /* =========================================================================
+       TRANG 2: HIỆU ỨNG LẬT SÁCH 3D (2 TRANG DESKTOP / 1 TRANG MOBILE)
+    ========================================================================= */
+    .book-viewport {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 58px 16px 10px;
+      perspective: 2200px;
+      overflow: hidden;
+    }
+
+    /* Khung sách 2 trang mở trên máy tính & iPad */
+    .desktop-book {
+      position: relative;
+      width: min(92vw, 940px);
+      height: min(68vh, 560px);
+      min-height: 360px;
+      transform-style: preserve-3d;
+      border-radius: 12px;
+      box-shadow: 0 28px 66px rgba(0, 0, 0, 0.58);
+      cursor: pointer;
+    }
+
+    /* Đế bìa cứng đỏ sẫm ôm nhẹ hai bên mép sách */
+    .desktop-book-base {
+      position: absolute;
+      inset: -6px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #3c040d 0%, #5e0917 48%, #290208 50%, #5e0917 52%, #3c040d 100%);
+      border: 1px solid rgba(235, 198, 122, 0.34);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Trang nền tĩnh bên phải nằm dưới cùng */
+    .desktop-static-right {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+      border-radius: 0 10px 10px 0;
+      overflow: hidden;
+      z-index: 1;
+      background: linear-gradient(160deg, var(--ivory-top) 0%, var(--ivory-bottom) 100%);
+    }
+
+    /* Gáy sách tạo bóng chiều sâu tự nhiên ở giữa */
+    .desktop-spine-shadow {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 44px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, rgba(38, 4, 10, 0) 0%, rgba(38, 4, 10, 0.22) 45%, rgba(28, 2, 7, 0.38) 50%, rgba(38, 4, 10, 0.22) 55%, rgba(38, 4, 10, 0) 100%);
+      z-index: 120;
+      pointer-events: none;
+    }
+
+    /* Mỗi tờ sách 2 mặt lật quanh gáy giữa */
+    .book-sheet {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.82s cubic-bezier(0.645, 0.045, 0.355, 1);
+      will-change: transform;
+    }
+
+    .book-sheet.flipped {
+      transform: rotateY(-180deg);
+    }
+
+    .sheet-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      background: linear-gradient(165deg, var(--ivory-top) 0%, var(--ivory-bottom) 100%);
+    }
+
+    .sheet-face.front {
+      border-radius: 0 10px 10px 0;
+      transform: rotateY(0deg) translateZ(0.6px);
+      box-shadow: inset 14px 0 24px rgba(79, 20, 30, 0.08);
+    }
+
+    .sheet-face.back {
+      border-radius: 10px 0 0 10px;
+      transform: rotateY(180deg) translateZ(0.6px);
+      box-shadow: inset -14px 0 24px rgba(79, 20, 30, 0.08);
+    }
+
+    /* Khung sách 1 trang gọn đẹp trên điện thoại */
+    .mobile-book {
+      position: relative;
+      width: min(88vw, 390px);
+      height: min(65vh, 520px);
+      min-height: 360px;
+      transform-style: preserve-3d;
+      perspective: 1800px;
+      cursor: pointer;
+    }
+
+    .mobile-leaf {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      background: linear-gradient(165deg, var(--ivory-top) 0%, var(--ivory-bottom) 100%);
+      border: 1px solid rgba(235, 198, 122, 0.42);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.54);
+      transition: transform 0.68s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.48s ease;
+      will-change: transform, opacity;
+    }
+
+    .mobile-leaf.turned {
+      transform: rotateY(-108deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Kiểu dáng nội dung bên trong từng trang ảnh */
+    .page-inner {
+      width: 100%;
+      height: 100%;
+      padding: 16px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink-dark);
+      position: relative;
+    }
+
+    .photo-frame {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #e9d9c4;
+      border: 1px solid rgba(166, 124, 50, 0.35);
+      box-shadow: 0 8px 20px rgba(79, 20, 30, 0.14);
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Mặt bìa trong & trang lời kết */
+    .cover-inside-face {
+      background: linear-gradient(155deg, #6b091b 0%, #480512 100%);
+      color: #fae4aa;
+      border: 1px solid rgba(235, 198, 122, 0.25);
+    }
+
+    .gold-inner-border {
+      border: 1px solid rgba(235, 198, 122, 0.42);
+      border-radius: 12px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 20px;
+    }
+
+    /* Vùng gợi ý ấn trái/phải mờ nhẹ khi di chuột trên desktop */
+    .side-hint {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: rgba(52, 4, 13, 0.56);
+      border: 1px solid rgba(235, 198, 122, 0.36);
+      color: #fae4aa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.55;
+      transition: opacity 0.25s ease;
+      z-index: 140;
+    }
+
+    .desktop-book:hover .side-hint {
+      opacity: 0.92;
+    }
+
+    /* =========================================================================
+       TRANG 3: KHÔNG GIAN HIỆU ỨNG TRÁI TIM 3D & PHONG BÌ HẠT VÀNG
+    ========================================================================= */
+    #viewHeart {
+      background: radial-gradient(circle at 50% 48%, #730a1c 0%, #3d040e 58%, #1f0207 100%);
+    }
+
+    #heartStage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #heartStage:active {
+      cursor: grabbing;
+    }
+
+    #heartCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Lớp ảnh kỷ niệm & lời chúc bay quanh trái tim */
+    .orbit-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      z-index: 6;
+    }
+
+    .orbit-layer.visible {
+      opacity: 1;
+    }
+
+    .orbit-photo-card {
+      position: absolute;
+      width: clamp(82px, 11vw, 126px);
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      padding: 4px;
+      background: rgba(255, 245, 232, 0.95);
+      border: 1px solid rgba(244, 210, 134, 0.72);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 110, 130, 0.25);
+      animation: floatGentle 6.5s ease-in-out infinite;
+    }
+
+    .orbit-photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 7px;
+      display: block;
+    }
+
+    .orbit-quote {
+      position: absolute;
+      color: #ffebd0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      text-shadow: 0 2px 12px rgba(255, 70, 96, 0.65), 0 0 22px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+      animation: floatGentle 5.8s ease-in-out infinite;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0px) rotate(var(--tilt, 0deg)); }
+      50% { transform: translateY(-10px) rotate(var(--tilt, 0deg)); }
+    }
+
+    /* Các trái tim nhỏ bay nhẹ trong không gian */
+    .floating-hearts-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .bg-heart {
+      position: absolute;
+      bottom: -30px;
+      color: rgba(255, 120, 140, 0.42);
+      animation: driftUp linear infinite;
+    }
+
+    @keyframes driftUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      18% { opacity: 0.72; }
+      82% { opacity: 0.52; }
+      100% { transform: translateY(-108vh) scale(1.15); opacity: 0; }
+    }
+
+    /* Nhãn gợi ý chạm trái tim / phong bì */
+    .heart-hint-pulse {
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.78; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    /* Trái tim SVG dự phòng nếu thiết bị không hỗ trợ WebGL */
+    #webglFallbackHeart {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    #webglFallbackHeart.active {
+      display: flex;
+    }
+
+    .fallback-heart-svg {
+      width: min(55vw, 240px);
+      height: min(55vw, 240px);
+      filter: drop-shadow(0 0 36px rgba(255, 65, 95, 0.75));
+      animation: beatFallback 1.5s ease-in-out infinite;
+    }
+
+    @keyframes beatFallback {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.08); }
+      55% { transform: scale(0.98); }
+      72% { transform: scale(1.05); }
+    }
+
+    /* =========================================================================
+       MODAL BỨC THƯ, MEDIA PICKER & THÔNG BÁO SAI CÂU HỎI
+    ========================================================================= */
+    .letter-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 2, 7, 0.74);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      z-index: 90;
+    }
+
+    .letter-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .letter-card {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(155deg, rgba(105, 11, 28, 0.98) 0%, rgba(63, 5, 16, 0.99) 100%);
+      border: 1px solid rgba(244, 210, 134, 0.56);
+      border-radius: 20px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 236, 186, 0.2);
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-backdrop.open .letter-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Thông báo toast gọn nhẹ (thay thế hoàn toàn alert()) */
+    #toastBox {
+      position: fixed;
+      left: 50%;
+      top: 66px;
+      transform: translateX(-50%) translateY(-14px);
+      background: rgba(54, 4, 13, 0.94);
+      color: #fae4aa;
+      border: 1px solid rgba(235, 198, 122, 0.55);
+      border-radius: 9999px;
+      padding: 9px 18px;
+      font-size: 0.84rem;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 120;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #toastBox.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Tinh chỉnh cho màn hình nhỏ */
+    @media (max-width: 640px) {
+      .orbit-photo-card {
+        width: 72px;
+      }
+      .orbit-quote {
+        font-size: 0.88rem !important;
+      }
+      .page-inner {
+        padding: 12px 12px 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ÂM THANH DUY NHẤT: ĐÃ GỠ BỎ HOÀN TOÀN NHẠC CŨ (audio/song.mp3) -->
+  <audio id="bgMusic" loop preload="auto"></audio>
+<script>
+window.PHOTO_URLS=["photos/p01.jpg","photos/p02.jpg","photos/p03.jpg","photos/p04.jpg","photos/p05.jpg","photos/p06.jpg","photos/p07.jpg","photos/p08.jpg","photos/p09.jpg","photos/p10.jpg","photos/p11.jpg","photos/p12.jpg","photos/p13.jpg","photos/p14.jpg","photos/p15.jpg","photos/p16.jpg","photos/p17.jpg"];
+window.AUDIO_URL="audio/ngoai-em-ra.mp3";
+document.getElementById("bgMusic").src=window.AUDIO_URL;
+</script>
+
+
+  <!-- THANH CÔNG CỤ GÓC TRÊN PHẢI (NHẠC & CHỌN NHẠC/ẢNH TỪ MÁY) -->
+  
+
+  <!-- HỘP THÔNG BÁO TOAST -->
+  <div id="toastBox" role="status" aria-live="polite"></div>
+
+  <!-- =========================================================================
+       TRANG 1: CỔNG 3 CÂU HỎI MỞ KHÓA & BÌA ALBUM (NỀN ĐỎ TRƠN SANG TRỌNG)
+  ========================================================================= -->
+  <section id="viewCover" class="view-screen px-4">
+    <div class="my-auto w-full max-w-[820px] mx-auto pt-16 pb-8 sm:py-8">
+      <div id="coverBookCard" class="cover-quiz-panel p-5 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
+        <!-- Cột trái: Mặt bìa kỷ niệm -->
+        <div class="md:col-span-5 flex flex-col items-center text-center md:border-r md:border-[#e7ca88]/20 md:pr-6">
+
+          <div class="w-12 h-12 rounded-full border border-[#e7ca88]/55 flex items-center justify-center text-[#f7dca0] mb-4">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </div>
+
+          <h1 class="font-serif-luxury text-3xl sm:text-[2.15rem] font-semibold leading-tight text-[#fae4aa] tracking-wide">
+            Người Mình<br />Cần Tìm
+          </h1>
+
+          <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-[#e2bc6b] to-transparent my-3.5"></div>
+
+          <p id="coverSubtitle" class="font-poem italic text-base sm:text-lg text-[#f2dfca]/90">
+            10 khoảnh khắc lưu giữ yêu thương
+          </p>
+
+          <p id="coverLockBadge" class="mt-4 inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-[#e7ca88]/75 border border-[#e7ca88]/30 rounded-full px-3 py-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Đang khóa bí mật</span>
+          </p>
+        </div>
+
+        <!-- Cột phải: Form 3 câu hỏi xác nhận (hiển thị khi chưa mở khóa) -->
+        <div class="md:col-span-7 w-full">
+          <div id="quizContainer">
+            <h2 class="font-serif-luxury text-xl sm:text-2xl text-[#fae4aa] text-center md:text-left mb-4">
+              Xác Nhận Danh Tính
+            </h2>
+
+            <form id="quizForm" autocomplete="off" novalidate class="space-y-3.5">
+              <div>
+                <label for="qName" class="block text-xs sm:text-sm font-medium text-[#f5dca0] mb-1.5">
+                  1. Bạn tên gì?
+                </label>
+                <input
+                  id="qName"
+                  type="text"
+                  placeholder="Nhập họ và tên của bạn..."
+                  class="quiz-input"
+                />
+              </div>
+
+              <div>
+                <label for="qYear" class="block text-xs sm:text-sm font-medium text-[#f5dca0] mb-1.5">
+                  2. Bạn sinh năm bao nhiêu?
+                </label>
+                <input
+                  id="qYear"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  placeholder="Nhập năm sinh (4 chữ số)..."
+                  class="quiz-input"
+                />
+              </div>
+
+              <div>
+                <label for="qHusband" class="block text-xs sm:text-sm font-medium text-[#f5dca0] mb-1.5">
+                  3. Chồng bạn là ai?
+                </label>
+                <input
+                  id="qHusband"
+                  type="text"
+                  placeholder="Nhập họ và tên người ấy..."
+                  class="quiz-input"
+                />
+              </div>
+
+              <p id="quizHint" class="text-xs text-[#ffb8c3] min-h-[18px] text-center md:text-left"></p>
+
+              <button
+                id="quizSubmitBtn"
+                type="submit"
+                class="btn-gold w-full rounded-full px-6 py-3 text-sm sm:text-base font-semibold tracking-wide flex items-center justify-center gap-2"
+              >
+                <span>Xác Nhận &amp; Mở Khóa</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </form>
+          </div>
+
+          <!-- Khu vực điều hướng hiện ra sau khi trả lời đúng cả 3 câu -->
+          <div id="unlockedActions" class="hidden flex-col items-center md:items-start text-center md:text-left gap-4 py-2">
+            <div>
+              <p class="text-xs tracking-[0.2em] uppercase text-[#e7ca88]/80 mb-1.5">Đã xác nhận chính xác</p>
+              <h2 class="font-serif-luxury italic text-2xl sm:text-3xl text-[#fae4aa]">
+                Chào mừng em ♥
+              </h2>
+              <p class="font-poem text-base sm:text-lg text-[#f2dfca]/90 mt-2 leading-relaxed">
+                Đúng là người mình cần tìm rồi! Toàn bộ khoảnh khắc kỷ niệm và bức thư từ anh đã sẵn sàng dành riêng cho bạn.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-1">
+              <button
+                id="openAlbumBtn"
+                type="button"
+                class="btn-gold rounded-full px-7 py-3 text-sm sm:text-base font-semibold tracking-wide flex items-center gap-2"
+              >
+                <span>Mở Album Ảnh</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+
+              <button
+                id="coverToHeartBtn"
+                type="button"
+                class="btn-ruby rounded-full px-5 py-3 text-sm font-medium flex items-center gap-2"
+              >
+                <svg class="w-4 h-4 text-[#ff6b81]" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <span>Trái Tim 3D</span>
+              </button>
+            </div>
+
+            <button
+              id="relockBtn"
+              type="button"
+              class="text-xs text-[#e7ca88]/70 hover:text-[#fae4aa] underline underline-offset-4 transition mt-1"
+            >
+              Khóa lại &amp; trả lời câu hỏi từ đầu
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       TRANG 2: ALBUM LẬT SÁCH 3D (ẤN BÊN PHẢI SANG TIẾP, BÊN TRÁI QUAY LẠI)
+  ========================================================================= -->
+  <section id="viewBook" class="view-screen hidden-view">
+    <!-- Nút về bìa / cổng câu hỏi ở góc trên trái -->
+    <button
+      id="bookToCoverBtn"
+      type="button"
+      class="fixed top-3 left-3 sm:top-4 sm:left-4 z-50 icon-pill rounded-full px-3 py-2 text-xs sm:text-sm font-medium flex items-center gap-1.5"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      <span>Trang đầu</span>
+    </button>
+
+    <!-- Khung sách lật 3D -->
+    <div id="bookViewport" class="book-viewport">
+      <!-- Sách 2 trang mở (Desktop / iPad ngang) -->
+      <div id="desktopBook" class="desktop-book hidden"></div>
+      <!-- Sách 1 trang lật (Điện thoại) -->
+      <div id="mobileBook" class="mobile-book hidden"></div>
+    </div>
+
+    <!-- Hướng dẫn thao tác ngắn gọn -->
+    <p class="text-[11px] sm:text-xs text-[#f2dfca]/75 tracking-wide px-4 text-center mb-2">
+      Ấn bên phải (hoặc vuốt trái) để sang trang tiếp • Ấn bên trái (hoặc vuốt phải) để quay lại
+    </p>
+
+    <!-- Thanh điều khiển sách & NÚT CHUYỂN SANG HIỆU ỨNG TRÁI TIM -->
+    <div class="w-full max-w-[920px] px-4 pb-4 sm:pb-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 z-20">
+      <button
+        id="prevPageBtn"
+        type="button"
+        class="btn-ruby rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-1.5"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>Trang trước</span>
+      </button>
+
+      <div
+        id="pageCounter"
+        class="px-4 py-2 rounded-full bg-[#38030b]/80 border border-[#e7ca88]/30 text-[#fae4aa] text-xs sm:text-sm font-medium min-w-[114px] text-center"
+      >
+        1–2 / 10
+      </div>
+
+      <button
+        id="nextPageBtn"
+        type="button"
+        class="btn-ruby rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-1.5"
+      >
+        <span>Trang sau</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <!-- NÚT CHUYỂN SANG PHẦN HIỆU ỨNG TRÁI TIM 3D -->
+      <button
+        id="goToHeartBtn"
+        type="button"
+        class="btn-gold rounded-full px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2"
+      >
+        <svg class="w-4 h-4 text-[#a30c24]" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+        </svg>
+        <span>Hiệu Ứng Trái Tim</span>
+      </button>
+    </div>
+  </section>
+
+  <section id="viewCounter" class="view-screen hidden-view px-4">
+    <button id="counterBackBtn" type="button" class="fixed top-3 left-3 sm:top-4 sm:left-4 z-50 icon-pill rounded-full px-3 py-2 text-xs sm:text-sm font-medium flex items-center gap-1.5">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      <span>Quay lại Album</span>
+    </button>
+    <div class="w-full max-w-[640px] mx-auto text-center">
+      <div class="mx-auto w-12 h-12 rounded-full border border-[#e7ca88]/55 flex items-center justify-center text-[#ff7087] mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </div>
+      <p class="text-[11px] tracking-[0.26em] uppercase text-[#e7ca88]/80 mb-2">Đang yêu</p>
+      <h2 class="font-serif-luxury italic text-3xl sm:text-4xl text-[#fae4aa] mb-6">Thời Gian Bên Nhau</h2>
+      <div class="grid grid-cols-4 gap-2 sm:gap-4 max-w-[560px] mx-auto">
+        <div class="rounded-2xl border border-[#e7ca88]/40 bg-[#38030b]/80 py-3 sm:py-4">
+          <div id="cdDays" class="font-serif-luxury text-2xl sm:text-4xl text-[#fae4aa]">299</div>
+          <div class="text-[10px] sm:text-xs tracking-widest uppercase text-[#e7ca88]/75 mt-1">ngày</div>
+        </div>
+        <div class="rounded-2xl border border-[#e7ca88]/40 bg-[#38030b]/80 py-3 sm:py-4">
+          <div id="cdHours" class="font-serif-luxury text-2xl sm:text-4xl text-[#fae4aa]">00</div>
+          <div class="text-[10px] sm:text-xs tracking-widest uppercase text-[#e7ca88]/75 mt-1">giờ</div>
+        </div>
+        <div class="rounded-2xl border border-[#e7ca88]/40 bg-[#38030b]/80 py-3 sm:py-4">
+          <div id="cdMinutes" class="font-serif-luxury text-2xl sm:text-4xl text-[#fae4aa]">00</div>
+          <div class="text-[10px] sm:text-xs tracking-widest uppercase text-[#e7ca88]/75 mt-1">phút</div>
+        </div>
+        <div class="rounded-2xl border border-[#e7ca88]/40 bg-[#38030b]/80 py-3 sm:py-4">
+          <div id="cdSeconds" class="font-serif-luxury text-2xl sm:text-4xl text-[#fae4aa]">00</div>
+          <div class="text-[10px] sm:text-xs tracking-widest uppercase text-[#e7ca88]/75 mt-1">giây</div>
+        </div>
+      </div>
+      <p class="font-poem italic text-lg sm:text-xl text-[#f2dfca]/90 mt-6 mb-7">Và anh muốn cùng em đếm thêm thật nhiều ngày nữa ♥</p>
+      <button id="counterToHeartBtn" type="button" class="btn-gold rounded-full px-7 py-3 text-sm sm:text-base font-semibold inline-flex items-center gap-2">
+        <span>Tiếp tục tới Trái Tim</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       TRANG 3: HIỆU ỨNG TRÁI TIM 3D, PHONG BÌ HẠT VÀNG & BỨC THƯ TÌNH CẢM
+  ========================================================================= -->
+  <section id="viewHeart" class="view-screen hidden-view">
+    <!-- Nút quay lại album -->
+    <button
+      id="heartBackBtn"
+      type="button"
+      class="fixed top-3 left-3 sm:top-4 sm:left-4 z-50 icon-pill rounded-full px-3 py-2 text-xs sm:text-sm font-medium flex items-center gap-1.5"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      <span>Quay lại Album</span>
+    </button>
+
+    <!-- Trái tim bay nhỏ nhẹ phía sau -->
+    <div id="floatingHeartsBg" class="floating-hearts-bg"></div>
+
+    <!-- Canvas Three.js (xoay bằng kéo chuột / vuốt tay, chạm để mở thư) -->
+    <div id="heartStage">
+      <canvas id="heartCanvas"></canvas>
+    </div>
+
+    <!-- Dự phòng SVG trái tim đẹp mắt khi WebGL không khả dụng -->
+    <div id="webglFallbackHeart">
+      <svg class="fallback-heart-svg" viewBox="0 0 24 24" fill="url(#rubyHeartGrad)">
+        <defs>
+          <radialGradient id="rubyHeartGrad" cx="50%" cy="38%" r="60%">
+            <stop offset="0%" stop-color="#ffd585" />
+            <stop offset="45%" stop-color="#ff2e52" />
+            <stop offset="100%" stop-color="#8b0920" />
+          </radialGradient>
+        </defs>
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+      </svg>
+    </div>
+
+    <!-- Lớp ảnh kỷ niệm & lời chúc bay xung quanh trái tim -->
+    <div id="orbitLayer" class="orbit-layer"></div>
+
+    <!-- Thanh trạng thái & nút tương tác phía dưới trái tim -->
+    <div class="fixed bottom-5 sm:bottom-7 inset-x-0 flex flex-col items-center gap-2.5 z-30 px-4">
+      <p
+        id="heartPromptText"
+        class="heart-hint-pulse font-poem italic text-lg sm:text-xl text-[#fae4aa] drop-shadow text-center"
+      >
+        Những hạt sáng đang hội tụ...
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <button
+          id="openEnvelopeBtn"
+          type="button"
+          class="btn-gold rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold hidden items-center gap-2"
+        >
+          <svg class="w-4 h-4 text-[#7c0c1f]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span id="openEnvelopeBtnText">Mở phong bì thư</span>
+        </button>
+
+        <button
+          id="replayHeartBtn"
+          type="button"
+          class="btn-ruby rounded-full px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span>Xem lại</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       MODAL BỨC THƯ TÌNH CẢM (MỞ TỪ PHONG BÌ HẠT VÀNG)
+  ========================================================================= -->
+  <div id="letterModal" class="letter-backdrop" role="dialog" aria-modal="true" aria-labelledby="letterTitle">
+    <div class="letter-card p-5 sm:p-8 text-center">
+      <button
+        id="closeLetterBtn"
+        type="button"
+        aria-label="Đóng bức thư"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full border border-[#e7ca88]/40 text-[#fae4aa] flex items-center justify-center hover:bg-white/10 transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <!-- Khung ảnh kỷ niệm đôi photobooth nổi bật -->
+      <div class="mx-auto w-28 h-28 sm:w-32 sm:h-32 rounded-xl overflow-hidden border-2 border-[#f2d084]/75 shadow-lg mb-5 bg-[#460510]">
+        <img id="letterPhoto" alt="Kỷ niệm anh và em" class="w-full h-full object-cover object-top" />
+      </div>
+
+      <h2 id="letterTitle" class="font-serif-luxury italic text-2xl sm:text-3xl text-[#fae4aa] mb-4">
+        Gửi em bé của anh,
+      </h2>
+
+      <div class="font-poem text-lg sm:text-[1.22rem] leading-relaxed text-[#f7e9d8] space-y-3 text-left sm:text-center">
+        <p>
+          Giữa hàng ngàn ánh sao sáng lấp lánh trên bầu trời rộng lớn, luôn có một ánh sao mang tên em — rực rỡ nhất, dịu dàng nhất và bình yên nhất trong trái tim anh.
+        </p>
+        <p>
+          Cảm ơn em đã xuất hiện, để mỗi lần nhìn lại những trang ảnh kỷ niệm này, anh đều mỉm cười vì những khoảnh khắc tuyệt vời ta đã cùng nhau đi qua.
+        </p>
+        <p>
+          Mong rằng mọi điều dịu dàng nhất sẽ luôn ở bên em, giữ mãi nụ cười ấm áp ấy và để anh được đồng hành cùng em thật lâu trên chặng đường phía trước.
+        </p>
+      </div>
+
+      <p class="font-poem italic text-xl sm:text-2xl text-[#f5d58c] mt-5">
+        Anh thương em nhiều lắm — hôm nay, ngày mai và cả sau này. ♥
+      </p>
+      <p class="font-serif-luxury text-xs sm:text-sm tracking-[0.2em] uppercase text-[#e7ca88]/80 mt-2">
+        — Anh
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button id="letterBackToBookBtn" type="button" class="btn-gold rounded-full px-6 py-2.5 text-sm font-semibold">
+          Xem lại Album
+        </button>
+        <button id="letterCloseSoftBtn" type="button" class="btn-ruby rounded-full px-5 py-2.5 text-sm font-medium">
+          Ở lại ngắm Trái Tim
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL CHỌN NHẠC MỚI & ẢNH TỪ MÁY (XEM THỬ NGAY TRÊN TRÌNH DUYỆT)
+  ========================================================================= -->
+  <div id="mediaModal" class="letter-backdrop" role="dialog" aria-modal="true" aria-labelledby="mediaModalTitle">
+    <div class="letter-card p-5 sm:p-7 max-w-md">
+      <button
+        id="closeMediaBtn"
+        type="button"
+        aria-label="Đóng hộp chọn file"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full border border-[#e7ca88]/40 text-[#fae4aa] flex items-center justify-center hover:bg-white/10 transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <h3 id="mediaModalTitle" class="font-serif-luxury text-xl sm:text-2xl text-[#fae4aa] mb-2">
+        Ghép Nhạc Mới &amp; Ảnh Kỷ Niệm
+      </h3>
+
+      <p class="text-xs sm:text-sm text-[#f2ded2]/85 leading-relaxed mb-5">
+        Trang web mặc định dùng 17 khoảnh khắc (<code class="text-[#fae4aa]">p01</code> – <code class="text-[#fae4aa]">p17</code>) và bài nhạc mới (<code class="text-[#fae4aa]">audio/ngoai-em-ra.mp3</code>). Bạn có thể chọn trực tiếp file từ máy để xem thử ngay:
+      </p>
+
+      <div class="space-y-3">
+        <!-- Chọn nhạc -->
+        <label class="block w-full rounded-xl border border-[#e7ca88]/40 bg-[#480512]/80 hover:bg-[#5c0817]/80 transition p-3.5 cursor-pointer">
+          <span class="block text-sm font-medium text-[#fae4aa]">1. Chọn file nhạc nền mới (.mp3, .m4a, .wav)</span>
+          <span class="block text-xs text-[#f2ded2]/70 mt-0.5">Nhạc cũ đã được gỡ bỏ hoàn toàn khỏi mã nguồn.</span>
+          <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+        </label>
+
+        <!-- Chọn ảnh -->
+        <label class="block w-full rounded-xl border border-[#e7ca88]/40 bg-[#480512]/80 hover:bg-[#5c0817]/80 transition p-3.5 cursor-pointer">
+          <span class="block text-sm font-medium text-[#fae4aa]">2. Chọn ảnh kỷ niệm (1–17 ảnh)</span>
+          <span class="block text-xs text-[#f2ded2]/70 mt-0.5">Tự sắp xếp theo tên file để ghép đúng thứ tự trang.</span>
+          <input id="photosFileInput" type="file" accept="image/*" multiple class="hidden" />
+        </label>
+
+        <!-- Chuyển nhanh chế độ 10 / 18 ảnh -->
+        <div class="rounded-xl border border-[#e7ca88]/30 bg-[#3a040c]/70 p-3">
+          <p class="text-xs text-[#f2ded2]/80 mb-2">Số trang album mặc định:</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="mode10Btn" type="button" class="rounded-lg px-3 py-2 text-xs font-semibold border transition">
+              10 ảnh (Bộ mới gửi)
+            </button>
+            <button id="mode18Btn" type="button" class="rounded-lg px-3 py-2 text-xs font-semibold border transition">
+              17 ảnh (Trọn bộ)
+            </button>
+          </div>
+        </div>
+
+        <button id="resetMediaBtn" type="button" class="w-full btn-ruby rounded-xl px-4 py-2 text-xs font-medium">
+          Đặt lại mặc định (17 ảnh p01–p17)
+        </button>
+
+        <p id="mediaStatusText" class="text-xs text-[#f2d084]/90 text-center pt-1">
+          Đang dùng 17 ảnh mặc định (photos/p01.jpg – p17.jpg).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       THÔNG BÁO KHI TRẢ LỜI SAI 1 TRONG 3 CÂU HỎI (KHÔNG DÙNG ALERT)
+  ========================================================================= -->
+  <div id="wrongAnswerModal" class="letter-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="wrongTitle">
+    <div class="letter-card p-6 sm:p-8 text-center max-w-sm">
+      <button
+        id="wrongModalCloseBtn"
+        type="button"
+        aria-label="Đóng thông báo"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full border border-[#e7ca88]/40 text-[#fae4aa] flex items-center justify-center hover:bg-white/10 transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="mx-auto w-14 h-14 rounded-full border border-[#f5a3b0]/55 bg-[#7a0e20]/65 flex items-center justify-center text-[#ffd2d9] mb-4">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          <line x1="12" y1="15" x2="12" y2="17"></line>
+        </svg>
+      </div>
+
+      <h3 id="wrongTitle" class="font-serif-luxury text-xl sm:text-2xl text-[#fae4aa] leading-snug mb-3">
+        Bạn không phải người mình cần tìm, xin lỗi.
+      </h3>
+
+      <p class="font-poem italic text-base sm:text-lg text-[#f2dfca]/88 leading-relaxed mb-6">
+        Trang web cá nhân này chỉ mở ra khi cả 3 câu trả lời đều chính xác. Nếu bạn lỡ gõ nhầm, hãy thử kiểm tra lại nhé!
+      </p>
+
+      <button id="wrongRetryBtn" type="button" class="btn-gold rounded-full px-7 py-2.5 text-sm font-semibold">
+        Thử trả lời lại
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       JAVASCRIPT: CỔNG CÂU HỎI, NHẠC NỀN, LẬT SÁCH 3D & ENGINE TRÁI TIM 3D
+  ========================================================================= -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------------------------------------------------
+         1. DỮ LIỆU 18 KHOẢNH KHẮC (MẶC ĐỊNH 10 ẢNH MỚI GỬI, ĐÚNG THỨ TỰ 1 -> 10)
+      ----------------------------------------------------------------------- */
+      const DEFAULT_PHOTOS = [
+        { src: PHOTO_URLS[0], caption: "Lần ngồi sau xe ngày se lạnh, ngại ngùng nép sau vành mũ mà dễ thương đến lạ.", pos: "center 30%" },
+        { src: PHOTO_URLS[1], caption: "Ánh mắt cười tinh nghịch sau vai anh, mặc kệ gió chiều thổi bay tóc rối.", pos: "center center" },
+        { src: PHOTO_URLS[2], caption: "Khung hình photobooth dưới ánh sao — có anh, có em và bé cưng nhỏ xíu.", pos: "center top" },
+        { src: PHOTO_URLS[3], caption: "Một chút tinh nghịch trước ống kính rèm sao, đủ làm tim anh rung động cả ngày.", pos: "center 20%" },
+        { src: PHOTO_URLS[4], caption: "Góc chụp từ trên cao ở quán nhỏ — nét đáng yêu dịu dàng khiến anh nhớ mãi.", pos: "center 25%" },
+        { src: PHOTO_URLS[5], caption: "Vài mảnh ghép Polaroid về anh, luôn muốn đặt cạnh mọi khoảnh khắc của em.", pos: "center center" },
+        { src: PHOTO_URLS[6], caption: "Chỉ đôi mắt sáng trong sau vành mũ thôi cũng đủ làm anh chẳng muốn rời mắt.", pos: "center 25%" },
+        { src: PHOTO_URLS[7], caption: "Đêm gió lạnh vẫn ấm áp lạ thường, vì bàn tay mình luôn đan chặt lấy nhau.", pos: "center 52%" },
+        { src: PHOTO_URLS[8], caption: "Đôi ta chung một chiếc khăn đỏ kẻ caro — đồng điệu từ kính râm đến phong cách.", pos: "center center" },
+        { src: PHOTO_URLS[9], caption: "Ngồi giữa cả thế giới gấu bông, mà em vẫn là điều ngọt ngào nhất.", pos: "center 35%" },
+        { src: PHOTO_URLS[10], caption: "Nụ cười dịu dàng bên chú gấu bông, đáng yêu như một giấc mơ.", pos: "center 30%" },
+        { src: PHOTO_URLS[11], caption: "Giữa cả căn phòng gấu bông và tranh cổ điển, em vẫn là điều xinh nhất.", pos: "center 45%" },
+        { src: PHOTO_URLS[12], caption: "Suỵt... một bí mật nhỏ chỉ hai đứa mình biết.", pos: "center 40%" },
+        { src: PHOTO_URLS[13], caption: "Ngồi nghiêng nghiêng mỉm cười, dịu dàng như nắng chiều.", pos: "center 30%" },
+        { src: PHOTO_URLS[14], caption: "Trái tim bạc ôm lấy nụ cười của em.", pos: "center 40%" },
+        { src: PHOTO_URLS[15], caption: "Chiếc vòng tay xanh cùng sợi chỉ đỏ, những điều nhỏ bé anh luôn nhớ về em.", pos: "center 60%" },
+        { src: PHOTO_URLS[16], caption: "200 ngày đã đi qua, và anh vẫn muốn đếm thêm thật nhiều ngày nữa.", pos: "center 40%" }
+      ];
+
+      let photosData = DEFAULT_PHOTOS.map((p) => ({ ...p }));
+
+      // Các lời nhắn ngọt ngào bay quanh trái tim 3D
+      const ORBIT_QUOTES = [
+        { text: "Bình yên của anh là em", top: "13%", left: "5%", size: "clamp(0.95rem, 2vw, 1.35rem)", tilt: "-5deg", delay: "0s" },
+        { text: "Cảm ơn em đã đến", top: "18%", right: "5%", size: "clamp(1rem, 2vw, 1.32rem)", tilt: "5deg", delay: "1.1s" },
+        { text: "Em ♥ Anh", bottom: "26%", left: "4%", size: "clamp(0.95rem, 1.9vw, 1.28rem)", tilt: "4deg", delay: "2s" },
+        { text: "Người mình cần tìm", bottom: "22%", right: "5%", size: "clamp(1rem, 2.1vw, 1.35rem)", tilt: "-4deg", delay: "0.7s" },
+        { text: "Mỗi ngày bên em là phép màu", top: "46%", left: "3%", size: "clamp(0.85rem, 1.6vw, 1.12rem)", tilt: "-3deg", delay: "1.7s" },
+        { text: "Mãi giữ nụ cười này nhé", top: "50%", right: "3%", size: "clamp(0.85rem, 1.6vw, 1.12rem)", tilt: "4deg", delay: "2.6s" }
+      ];
+
+      const EXPECTED_ANSWERS = {
+        name: "Nguyễn Bạch Dương",
+        year: "2012",
+        husband: "Cao Cự Bình Minh"
+      };
+
+      /* -----------------------------------------------------------------------
+         2. TRẠNG THÁI CHUNG CỦA ỨNG DỤNG
+      ----------------------------------------------------------------------- */
+      const state = {
+        activeView: "cover",       // "cover" | "book" | "heart"
+        isUnlocked: false,         // Chỉ mở sau khi trả lời đúng cả 3 câu
+        isMobileMode: window.innerWidth < 768,
+        activePhotoCount: 17,      // Mặc định 10 ảnh mới gửi (có thể bật lại 18)
+        desktopSheetIndex: 1,      // 1 = mở ngay cặp trang 1–2
+        mobileLeafIndex: 0,        // 0..N-1 = ảnh, N = trang kết
+        isFlippingLock: false,
+        heartSceneReady: false,
+        webglFailed: false,
+        heartPhase: "idle",        // "idle" | "intro" | "goldHeart" | "redHeart" | "envelope"
+        audioAvailable: true,
+        customAudioUrl: null,
+        customPhotoUrls: []
+      };
+
+      let autoOpenTimer = null;
+      let toastTimer = null;
+      let flipUnlockTimer = null;
+      let heartPhaseTimers = [];
+
+      // Tham chiếu DOM
+      const viewCover = document.getElementById("viewCover");
+      const viewBook = document.getElementById("viewBook");
+      const viewHeart = document.getElementById("viewHeart");
+      const viewCounter = document.getElementById("viewCounter");
+      const toastBox = document.getElementById("toastBox");
+      const bgMusic = document.getElementById("bgMusic");
+      const musicToggleBtn = document.getElementById("musicToggleBtn") || document.createElement("button");
+      const musicLabel = document.getElementById("musicLabel") || document.createElement("span");
+
+      /* -----------------------------------------------------------------------
+         3. HÀM TIỆN ÍCH (TOAST, TẠO ẢNH FALLBACK, CHUẨN HÓA CHỮ)
+      ----------------------------------------------------------------------- */
+      function showToast(message, duration) {
+        const ms = duration || 3200;
+        clearTimeout(toastTimer);
+        toastBox.textContent = message;
+        toastBox.classList.add("show");
+        toastTimer = setTimeout(() => {
+          toastBox.classList.remove("show");
+        }, ms);
+      }
+
+      // Chống lỗi ảnh trống bằng ảnh dự phòng placehold.co cùng tông đỏ - vàng
+      function getFallbackPhotoUrl(index) {
+        const num = String(index + 1).padStart(2, "0");
+        return `https://placehold.co/600x800/6b091b/fae4aa?text=Kho%E1%BA%A3nh+Kh%E1%BA%AFc+${num}`;
+      }
+
+      // Thoát ký tự HTML để an toàn khi render chuỗi
+      function escapeAttr(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      // Chuẩn hóa chữ: bỏ khoảng trắng thừa, viết thường và bỏ dấu tiếng Việt
+      function normalizeAnswer(value) {
+        return String(value || "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d");
+      }
+
+      /* -----------------------------------------------------------------------
+         4. QUẢN LÝ NHẠC NỀN (CHỈ DÙNG DUY NHẤT BÀI NHẠC MỚI)
+      ----------------------------------------------------------------------- */
+      bgMusic.addEventListener("error", () => {
+        state.audioAvailable = false;
+        updateMusicUI();
+      });
+
+      bgMusic.addEventListener("canplay", () => {
+        state.audioAvailable = true;
+      });
+
+      document.addEventListener("click", () => {
+        if (state.isUnlocked && bgMusic.paused) bgMusic.play().catch(() => {});
+      });
+      bgMusic.addEventListener("play", updateMusicUI);
+      bgMusic.addEventListener("pause", updateMusicUI);
+
+      function updateMusicUI() {
+        const playing = !bgMusic.paused && !bgMusic.ended;
+        musicToggleBtn.classList.toggle("music-playing", playing);
+        musicLabel.textContent = playing ? "Đang phát" : "Nhạc";
+      }
+
+      function tryPlayMusic(showHintIfMissing) {
+        if (!state.audioAvailable && !state.customAudioUrl) {
+          if (showHintIfMissing) {
+            showToast("Chạm vào màn hình để nhạc phát nhé!", 4200);
+          }
+          return;
+        }
+        try {
+          const p = bgMusic.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              state.audioAvailable = true;
+              updateMusicUI();
+            }).catch(() => {
+              updateMusicUI();
+              if (showHintIfMissing) {
+                showToast("Chạm vào màn hình để nhạc phát nhé!");
+              }
+            });
+          }
+        } catch (err) {
+          updateMusicUI();
+        }
+      }
+
+      musicToggleBtn.addEventListener("click", () => {
+        if (bgMusic.paused) {
+          tryPlayMusic(true);
+        } else {
+          bgMusic.pause();
+          updateMusicUI();
+        }
+      });
+
+      /* -----------------------------------------------------------------------
+         5. TRANG 1: XÁC NHẬN 3 CÂU HỎI & MỞ KHÓA ALBUM
+      ----------------------------------------------------------------------- */
+      const coverBookCard = document.getElementById("coverBookCard");
+      const coverLockBadge = document.getElementById("coverLockBadge");
+      const quizContainer = document.getElementById("quizContainer");
+      const unlockedActions = document.getElementById("unlockedActions");
+      const quizForm = document.getElementById("quizForm");
+      const qNameInput = document.getElementById("qName");
+      const qYearInput = document.getElementById("qYear");
+      const qHusbandInput = document.getElementById("qHusband");
+      const quizHint = document.getElementById("quizHint");
+      const relockBtn = document.getElementById("relockBtn");
+      const wrongAnswerModal = document.getElementById("wrongAnswerModal");
+
+      function updateCoverLockUI() {
+        const unlocked = state.isUnlocked;
+        quizContainer.classList.toggle("hidden", unlocked);
+        unlockedActions.classList.toggle("hidden", !unlocked);
+        unlockedActions.classList.toggle("flex", unlocked);
+
+        if (unlocked) {
+          coverLockBadge.innerHTML = `
+            <svg class="w-3.5 h-3.5 text-[#f7dca0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+            </svg>
+            <span>Đã mở khóa</span>
+          `;
+        } else {
+          coverLockBadge.innerHTML = `
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Đang khóa bí mật</span>
+          `;
+        }
+      }
+
+      function openWrongModal() {
+        wrongAnswerModal.classList.add("open");
+        coverBookCard.classList.remove("shake-error");
+        void coverBookCard.offsetWidth; // Ép kích hoạt lại hiệu ứng rung
+        coverBookCard.classList.add("shake-error");
+      }
+
+      function closeWrongModal() {
+        wrongAnswerModal.classList.remove("open");
+      }
+
+      document.getElementById("wrongModalCloseBtn").addEventListener("click", closeWrongModal);
+      document.getElementById("wrongRetryBtn").addEventListener("click", () => {
+        closeWrongModal();
+        qNameInput.focus();
+      });
+      wrongAnswerModal.addEventListener("click", (e) => {
+        if (e.target === wrongAnswerModal) closeWrongModal();
+      });
+
+      quizForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nameVal = qNameInput.value.trim();
+        const yearVal = qYearInput.value.trim();
+        const husbandVal = qHusbandInput.value.trim();
+
+        if (!nameVal || !yearVal || !husbandVal) {
+          quizHint.textContent = "Bạn hãy điền đủ cả 3 câu hỏi trước khi xác nhận nhé!";
+          if (!nameVal) qNameInput.focus();
+          else if (!yearVal) qYearInput.focus();
+          else qHusbandInput.focus();
+          return;
+        }
+
+        quizHint.textContent = "";
+
+        const okName = normalizeAnswer(nameVal) === normalizeAnswer(EXPECTED_ANSWERS.name);
+        const okYear = normalizeAnswer(yearVal) === normalizeAnswer(EXPECTED_ANSWERS.year);
+        const okHusband = normalizeAnswer(husbandVal) === normalizeAnswer(EXPECTED_ANSWERS.husband);
+
+        if (!okName || !okYear || !okHusband) {
+          openWrongModal();
+          return;
+        }
+
+        // Mở khóa thành công
+        state.isUnlocked = true;
+        updateCoverLockUI();
+        bgMusic.currentTime = 0;
+        tryPlayMusic(false);
+        showToast("Chào mừng em! Đúng là người mình cần tìm rồi ♥", 4000);
+
+        clearTimeout(autoOpenTimer);
+        autoOpenTimer = setTimeout(() => {
+          if (state.isUnlocked && state.activeView === "cover") {
+            switchView("book");
+          }
+        }, 720);
+      });
+
+      relockBtn.addEventListener("click", () => {
+        clearTimeout(autoOpenTimer);
+        state.isUnlocked = false;
+        quizForm.reset();
+        quizHint.textContent = "";
+        updateCoverLockUI();
+        qNameInput.focus();
+      });
+
+      /* -----------------------------------------------------------------------
+         6. CHUYỂN ĐỔI MÀN HÌNH & ĐỒNG BỘ KÍCH THƯỚC
+      ----------------------------------------------------------------------- */
+      function updateDynamicCountLabels() {
+        const sub = document.getElementById("coverSubtitle");
+        if (sub) {
+          sub.textContent = `${state.activePhotoCount} khoảnh khắc lưu giữ yêu thương`;
+        }
+        const m10 = document.getElementById("mode10Btn");
+        const m18 = document.getElementById("mode18Btn");
+        if (m10 && m18) {
+          const is10 = state.activePhotoCount <= 10;
+          m10.className = is10
+            ? "rounded-lg px-3 py-2 text-xs font-semibold border border-[#fae4aa] bg-[#fae4aa] text-[#3e050f] transition"
+            : "rounded-lg px-3 py-2 text-xs font-semibold border border-[#e7ca88]/35 bg-transparent text-[#fae4aa] hover:bg-white/5 transition";
+          m18.className = !is10
+            ? "rounded-lg px-3 py-2 text-xs font-semibold border border-[#fae4aa] bg-[#fae4aa] text-[#3e050f] transition"
+            : "rounded-lg px-3 py-2 text-xs font-semibold border border-[#e7ca88]/35 bg-transparent text-[#fae4aa] hover:bg-white/5 transition";
+        }
+      }
+
+      let counterTimer = null;
+      function updateCounter() {
+        const n = new Date();
+        const p = (v) => String(v).padStart(2, "0");
+        document.getElementById("cdHours").textContent = p(n.getHours());
+        document.getElementById("cdMinutes").textContent = p(n.getMinutes());
+        document.getElementById("cdSeconds").textContent = p(n.getSeconds());
+      }
+      function stopCounter() {
+        clearInterval(counterTimer);
+        counterTimer = null;
+      }
+      function startCounter() {
+        stopCounter();
+        updateCounter();
+        counterTimer = setInterval(updateCounter, 1000);
+      }
+
+      function switchView(target) {
+        stopCounter();
+        clearTimeout(autoOpenTimer);
+        if (!state.isUnlocked && target !== "cover") {
+          showToast("Vui lòng trả lời đúng cả 3 câu hỏi mở khóa trước nhé!");
+          target = "cover";
+        }
+
+        state.activeView = target;
+        viewCover.classList.toggle("hidden-view", target !== "cover");
+        viewBook.classList.toggle("hidden-view", target !== "book");
+        viewHeart.classList.toggle("hidden-view", target !== "heart");
+        viewCounter.classList.toggle("hidden-view", target !== "counter");
+
+        if (target === "cover") {
+          updateCoverLockUI();
+        } else if (target === "book") {
+          // Đảm bảo chỉ số trang luôn hợp lệ khi chuyển đổi chế độ
+          const maxDesk = getDesktopPairCount();
+          if (state.desktopSheetIndex > maxDesk) state.desktopSheetIndex = maxDesk;
+          if (state.desktopSheetIndex < 1) state.desktopSheetIndex = 1;
+          if (state.mobileLeafIndex > state.activePhotoCount) state.mobileLeafIndex = state.activePhotoCount;
+          renderFlipbook(false);
+        } else if (target === "counter") {
+          startCounter();
+        } else if (target === "heart") {
+          enterHeartExperience();
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         7. TRANG 2: ALBUM LẬT SÁCH 3D (TỰ ĐỘNG CHIA CẶP CHẴN/LẺ)
+      ----------------------------------------------------------------------- */
+      const desktopBookEl = document.getElementById("desktopBook");
+      const mobileBookEl = document.getElementById("mobileBook");
+      const pageCounterEl = document.getElementById("pageCounter");
+      const prevPageBtn = document.getElementById("prevPageBtn");
+      const nextPageBtn = document.getElementById("nextPageBtn");
+
+      function getInteriorSlots() {
+        const slots = [];
+        for (let i = 0; i < state.activePhotoCount; i++) {
+          slots.push({ type: "photo", index: i });
+        }
+        slots.push({ type: "closing" });
+        // Nếu tổng số trang bên trong lẻ -> thêm trang mời Trái Tim để sách luôn cân đối 2 mặt
+        if (slots.length % 2 === 1) {
+          slots.push({ type: "heartInvite" });
+        }
+        return slots;
+      }
+
+      function getDesktopPairCount() {
+        return getInteriorSlots().length / 2;
+      }
+
+      function buildFrontIntroHTML() {
+        return `
+          <div class="cover-inside-face w-full h-full p-5 sm:p-6">
+            <div class="gold-inner-border">
+              <div class="w-10 h-10 rounded-full border border-[#e7ca88]/50 flex items-center justify-center text-[#f7dca0] mb-4">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+              </div>
+              <p class="text-[10px] tracking-[0.26em] uppercase text-[#e7ca88]/75 mb-2">Kỷ Niệm Riêng</p>
+              <h3 class="font-serif-luxury italic text-2xl sm:text-3xl text-[#fae4aa] mb-3">
+                Em ♥ Anh
+              </h3>
+              <p class="font-poem text-base sm:text-lg text-[#f2dfca]/90 max-w-[230px] leading-relaxed">
+                Chạm sang trang bên phải để lật từng bức ảnh kỷ niệm của hai đứa mình nhé.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildPhotoPageHTML(photoIndex) {
+        const item = photosData[photoIndex] || {
+          src: getFallbackPhotoUrl(photoIndex),
+          caption: "Khoảnh khắc đáng nhớ của hai ta.",
+          pos: "center center"
+        };
+        const num = String(photoIndex + 1).padStart(2, "0");
+        const fallback = getFallbackPhotoUrl(photoIndex);
+        return `
+          <div class="page-inner">
+            <div class="photo-frame">
+              <img
+                src="${escapeAttr(item.src)}"
+                alt="Khoảnh khắc ${num}"
+                loading="eager"
+                style="object-position: ${escapeAttr(item.pos || "center center")};"
+                onerror="this.onerror=null; this.src='${fallback}';"
+              />
+            </div>
+            <div class="pt-2 text-center">
+              <span class="text-[11px] font-serif-luxury font-semibold text-[#8c5a2b]">${num}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildClosingMessageHTML() {
+        return `
+          <div class="page-inner items-center justify-center text-center">
+            <div class="w-11 h-11 rounded-full border border-[#a67c32]/45 flex items-center justify-center text-[#8f1024] mb-4">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </div>
+            <h3 class="font-serif-luxury italic text-2xl sm:text-3xl text-[#6e0e1e] mb-3">
+              Cảm Ơn Em
+            </h3>
+            <p class="font-poem text-base sm:text-lg leading-relaxed text-[#5c202a] max-w-[260px]">
+              ${state.activePhotoCount} trang ảnh chẳng thể nào gói trọn hết những điều đẹp đẽ về em. Anh còn chuẩn bị thêm một món quà nhỏ lung linh ở phía sau...
+            </p>
+            <button
+              type="button"
+              data-open-heart="true"
+              class="btn-gold rounded-full px-6 py-2.5 text-sm font-semibold mt-6 inline-flex items-center gap-2"
+            >
+              <span>Mở Hiệu Ứng Trái Tim</span>
+              <svg class="w-4 h-4 text-[#8f1024]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </button>
+          </div>
+        `;
+      }
+
+      function buildHeartInviteHTML() {
+        return `
+          <div class="cover-inside-face w-full h-full p-5 sm:p-6">
+            <div class="gold-inner-border">
+              <div class="w-12 h-12 rounded-full border border-[#e7ca88]/55 flex items-center justify-center text-[#ff7087] mb-4">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>
+              </div>
+              <h3 class="font-serif-luxury italic text-2xl sm:text-3xl text-[#fae4aa] mb-2">
+                Bức Thư &amp; Trái Tim 3D
+              </h3>
+              <p class="font-poem text-base sm:text-lg text-[#f2dfca]/88 max-w-[230px] mb-5">
+                Hàng ngàn hạt sáng đang chờ để vẽ nên trái tim và phong bì gửi riêng cho em.
+              </p>
+              <button
+                type="button"
+                data-open-heart="true"
+                class="btn-gold rounded-full px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2"
+              >
+                <span>Bước Vào Ngay</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSlotHTML(slot) {
+        if (!slot) return "";
+        if (slot.type === "photo") return buildPhotoPageHTML(slot.index);
+        if (slot.type === "closing") return buildClosingMessageHTML();
+        return buildHeartInviteHTML();
+      }
+
+      function renderFlipbook(forceRebuild) {
+        const shouldBeMobile = window.innerWidth < 768;
+        const modeChanged = shouldBeMobile !== state.isMobileMode;
+        state.isMobileMode = shouldBeMobile;
+
+        desktopBookEl.classList.toggle("hidden", state.isMobileMode);
+        mobileBookEl.classList.toggle("hidden", !state.isMobileMode);
+
+        if (forceRebuild || modeChanged || (!desktopBookEl.hasChildNodes() && !mobileBookEl.hasChildNodes())) {
+          buildDesktopBookDOM();
+          buildMobileBookDOM();
+        }
+        syncBookState(null);
+      }
+
+      function buildDesktopBookDOM() {
+        const slots = getInteriorSlots();
+        const totalSheets = slots.length / 2; // Với 10 ảnh -> 6 tờ
+
+        let html = `<div class="desktop-book-base"></div>`;
+        // Trang phải cố định nằm dưới cùng
+        html += `<div class="desktop-static-right">${renderSlotHTML(slots[slots.length - 1])}</div>`;
+
+        // Render các tờ 2 mặt quay quanh gáy giữa
+        for (let i = 0; i < totalSheets; i++) {
+          const frontContent = i === 0 ? buildFrontIntroHTML() : renderSlotHTML(slots[2 * i - 1]);
+          const backContent = renderSlotHTML(slots[2 * i]);
+          html += `
+            <div class="book-sheet" data-sheet-index="${i}">
+              <div class="sheet-face front">${frontContent}</div>
+              <div class="sheet-face back">${backContent}</div>
+            </div>
+          `;
+        }
+
+        html += `
+          <div class="desktop-spine-shadow"></div>
+          <div class="side-hint left-3" aria-hidden="true">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </div>
+          <div class="side-hint right-3" aria-hidden="true">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        `;
+        desktopBookEl.innerHTML = html;
+      }
+
+      function buildMobileBookDOM() {
+        const totalLeaves = state.activePhotoCount + 1;
+        let html = "";
+        for (let i = 0; i < totalLeaves; i++) {
+          const inner = i < state.activePhotoCount ? buildPhotoPageHTML(i) : buildClosingMessageHTML();
+          const z = totalLeaves - i;
+          html += `<div class="mobile-leaf" data-leaf-index="${i}" style="z-index:${z};">${inner}</div>`;
+        }
+        mobileBookEl.innerHTML = html;
+      }
+
+      function syncBookState(movingSheetIdx) {
+        if (!state.isMobileMode) {
+          const sheets = desktopBookEl.querySelectorAll(".book-sheet");
+          const totalSheets = sheets.length;
+
+          sheets.forEach((sheet, idx) => {
+            const flipped = idx < state.desktopSheetIndex;
+            sheet.classList.toggle("flipped", flipped);
+            if (movingSheetIdx !== null && idx === movingSheetIdx) {
+              // Tờ đang lật luôn bay phía trên cùng để không bị cắt mặt
+              sheet.style.zIndex = String(totalSheets + 20);
+            } else {
+              sheet.style.zIndex = flipped ? String(idx + 2) : String(totalSheets - idx + 1);
+            }
+          });
+
+          const total = state.activePhotoCount;
+          if (state.desktopSheetIndex === 0) {
+            pageCounterEl.textContent = "Bìa sách";
+          } else if (state.desktopSheetIndex >= totalSheets) {
+            pageCounterEl.textContent = "Lời kết ♥";
+          } else {
+            const leftNum = (state.desktopSheetIndex - 1) * 2 + 1;
+            const rightNum = Math.min(leftNum + 1, total);
+            pageCounterEl.textContent = leftNum === rightNum ? `${leftNum} / ${total}` : `${leftNum}–${rightNum} / ${total}`;
+          }
+
+          prevPageBtn.disabled = state.desktopSheetIndex <= 0;
+          nextPageBtn.disabled = state.desktopSheetIndex >= totalSheets;
+          prevPageBtn.style.opacity = prevPageBtn.disabled ? "0.45" : "1";
+          nextPageBtn.style.opacity = nextPageBtn.disabled ? "0.45" : "1";
+        } else {
+          const leaves = mobileBookEl.querySelectorAll(".mobile-leaf");
+          leaves.forEach((leaf, idx) => {
+            leaf.classList.toggle("turned", idx < state.mobileLeafIndex);
+          });
+
+          const total = state.activePhotoCount;
+          pageCounterEl.textContent = state.mobileLeafIndex >= total ? "Lời kết ♥" : `${state.mobileLeafIndex + 1} / ${total}`;
+
+          prevPageBtn.disabled = state.mobileLeafIndex <= 0;
+          nextPageBtn.disabled = state.mobileLeafIndex >= total;
+          prevPageBtn.style.opacity = prevPageBtn.disabled ? "0.45" : "1";
+          nextPageBtn.style.opacity = nextPageBtn.disabled ? "0.45" : "1";
+        }
+      }
+
+      function unlockFlipLater(ms) {
+        clearTimeout(flipUnlockTimer);
+        flipUnlockTimer = setTimeout(() => {
+          state.isFlippingLock = false;
+          syncBookState(null);
+        }, ms);
+      }
+
+      function nextBookPage() {
+        if (state.isFlippingLock) return;
+        if (!state.isMobileMode) {
+          const totalSheets = getDesktopPairCount();
+          if (state.desktopSheetIndex >= totalSheets) {
+            showToast("Bạn đã xem đến trang cuối! Nhấn 'Hiệu Ứng Trái Tim' nhé ♥");
+            return;
+          }
+          const moving = state.desktopSheetIndex;
+          state.isFlippingLock = true;
+          state.desktopSheetIndex += 1;
+          syncBookState(moving);
+          unlockFlipLater(840);
+        } else {
+          if (state.mobileLeafIndex >= state.activePhotoCount) {
+            showToast("Bạn đã xem đến trang cuối! Nhấn 'Hiệu Ứng Trái Tim' nhé ♥");
+            return;
+          }
+          state.isFlippingLock = true;
+          state.mobileLeafIndex += 1;
+          syncBookState(null);
+          unlockFlipLater(540);
+        }
+      }
+
+      function prevBookPage() {
+        if (state.isFlippingLock) return;
+        if (!state.isMobileMode) {
+          if (state.desktopSheetIndex <= 0) return;
+          state.isFlippingLock = true;
+          state.desktopSheetIndex -= 1;
+          const moving = state.desktopSheetIndex;
+          syncBookState(moving);
+          unlockFlipLater(840);
+        } else {
+          if (state.mobileLeafIndex <= 0) return;
+          state.isFlippingLock = true;
+          state.mobileLeafIndex -= 1;
+          syncBookState(null);
+          unlockFlipLater(540);
+        }
+      }
+
+      // Ấn bên phải -> sang trang tiếp; ấn bên trái -> quay lại trang trước
+      function handleBookTap(event, container) {
+        const openHeartBtn = event.target.closest("[data-open-heart='true']");
+        if (openHeartBtn) {
+          event.stopPropagation();
+          tryPlayMusic(false);
+          switchView("counter");
+          return;
+        }
+        const rect = container.getBoundingClientRect();
+        const clickX = event.clientX - rect.left;
+        if (clickX >= rect.width * 0.48) {
+          nextBookPage();
+        } else {
+          prevBookPage();
+        }
+      }
+
+      desktopBookEl.addEventListener("click", (e) => handleBookTap(e, desktopBookEl));
+      mobileBookEl.addEventListener("click", (e) => handleBookTap(e, mobileBookEl));
+
+      // Hỗ trợ vuốt ngang bằng cảm ứng trên điện thoại / máy tính bảng
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const bookViewportEl = document.getElementById("bookViewport");
+      bookViewportEl.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+
+      bookViewportEl.addEventListener(
+        "touchend",
+        (e) => {
+          if (e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            if (dx < 0) nextBookPage();
+            else prevBookPage();
+          }
+        },
+        { passive: true }
+      );
+
+      // Gắn sự kiện các nút điều hướng
+      document.getElementById("openAlbumBtn").addEventListener("click", () => {
+        clearTimeout(autoOpenTimer);
+        tryPlayMusic(false);
+        switchView("book");
+      });
+      document.getElementById("coverToHeartBtn").addEventListener("click", () => {
+        clearTimeout(autoOpenTimer);
+        tryPlayMusic(false);
+        switchView("counter");
+      });
+      document.getElementById("bookToCoverBtn").addEventListener("click", () => switchView("cover"));
+      document.getElementById("prevPageBtn").addEventListener("click", prevBookPage);
+      document.getElementById("nextPageBtn").addEventListener("click", nextBookPage);
+      document.getElementById("goToHeartBtn").addEventListener("click", () => {
+        tryPlayMusic(false);
+        switchView("counter");
+      });
+      document.getElementById("heartBackBtn").addEventListener("click", () => switchView("book"));
+      document.getElementById("counterBackBtn").addEventListener("click", () => switchView("book"));
+      document.getElementById("counterToHeartBtn").addEventListener("click", () => {
+        tryPlayMusic(false);
+        switchView("heart");
+      });
+
+      // Phím mũi tên trái/phải trên bàn phím (bỏ qua khi đang gõ ô nhập)
+      window.addEventListener("keydown", (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (state.activeView !== "book") return;
+        if (e.key === "ArrowRight") nextBookPage();
+        if (e.key === "ArrowLeft") prevBookPage();
+      });
+
+      /* -----------------------------------------------------------------------
+         8. TRANG 3: ẢNH BAY QUANH TRÁI TIM, LỜI CHÚC & BỨC THƯ
+      ----------------------------------------------------------------------- */
+      const orbitLayer = document.getElementById("orbitLayer");
+      const letterPhotoEl = document.getElementById("letterPhoto");
+      const letterModal = document.getElementById("letterModal");
+      const heartPromptText = document.getElementById("heartPromptText");
+      const openEnvelopeBtn = document.getElementById("openEnvelopeBtn");
+      const openEnvelopeBtnText = document.getElementById("openEnvelopeBtnText");
+
+      function refreshOrbitPhotosAndLetter() {
+        // Ảnh nổi bật trong bức thư ưu tiên ảnh đôi photobooth (p03)
+        const featIdx = state.activePhotoCount >= 3 ? 2 : 0;
+        const feat = photosData[featIdx] || photosData[0];
+        letterPhotoEl.onerror = function () {
+          this.onerror = null;
+          this.src = getFallbackPhotoUrl(featIdx);
+        };
+        letterPhotoEl.src = feat.src;
+        letterPhotoEl.style.objectPosition = feat.pos || "center top";
+
+        // 4 bức ảnh bay quanh trái tim 3D
+        const pickIndices = [1, 3, 7, 9].filter((i) => i < state.activePhotoCount);
+        const safePicks = pickIndices.length >= 4 ? pickIndices : [0, 1, 2, 3].map((i) => i % state.activePhotoCount);
+        const slots = [
+          { top: "24%", left: "10%", tilt: "-7deg", delay: "0s" },
+          { top: "24%", right: "10%", tilt: "7deg", delay: "1.4s" },
+          { bottom: "26%", left: "13%", tilt: "5deg", delay: "0.8s" },
+          { bottom: "24%", right: "12%", tilt: "-6deg", delay: "2.1s" }
+        ];
+
+        let html = "";
+        safePicks.forEach((pIdx, sIdx) => {
+          const item = photosData[pIdx];
+          const sl = slots[sIdx];
+          const fb = getFallbackPhotoUrl(pIdx);
+          const posStyle = `${sl.top ? `top:${sl.top};` : ""}${sl.bottom ? `bottom:${sl.bottom};` : ""}${sl.left ? `left:${sl.left};` : ""}${sl.right ? `right:${sl.right};` : ""}--tilt:${sl.tilt};animation-delay:${sl.delay};`;
+          html += `
+            <div class="orbit-photo-card" style="${posStyle}">
+              <img
+                src="${escapeAttr(item.src)}"
+                alt="Kỷ niệm ${pIdx + 1}"
+                style="object-position:${escapeAttr(item.pos || "center center")};"
+                onerror="this.onerror=null; this.src='${fb}';"
+              />
+            </div>
+          `;
+        });
+
+        ORBIT_QUOTES.forEach((q) => {
+          const style = `${q.top ? `top:${q.top};` : ""}${q.bottom ? `bottom:${q.bottom};` : ""}${q.left ? `left:${q.left};` : ""}${q.right ? `right:${q.right};` : ""}font-size:${q.size};--tilt:${q.tilt};animation-delay:${q.delay};`;
+          html += `<div class="orbit-quote" style="${style}">${escapeAttr(q.text)}</div>`;
+        });
+
+        orbitLayer.innerHTML = html;
+      }
+
+      function spawnFloatingBgHearts() {
+        const container = document.getElementById("floatingHeartsBg");
+        let html = "";
+        for (let i = 0; i < 16; i++) {
+          const left = (i * 6.5 + Math.random() * 4) % 98;
+          const size = 12 + Math.round(Math.random() * 14);
+          const dur = (7 + Math.random() * 7).toFixed(1);
+          const delay = (Math.random() * 8).toFixed(1);
+          html += `
+            <svg class="bg-heart" style="left:${left}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          `;
+        }
+        container.innerHTML = html;
+      }
+
+      function openLetterModal() {
+        letterModal.classList.add("open");
+      }
+
+      function closeLetterModal() {
+        letterModal.classList.remove("open");
+      }
+
+      document.getElementById("closeLetterBtn").addEventListener("click", closeLetterModal);
+      document.getElementById("letterCloseSoftBtn").addEventListener("click", closeLetterModal);
+      document.getElementById("letterBackToBookBtn").addEventListener("click", () => {
+        closeLetterModal();
+        switchView("book");
+      });
+      letterModal.addEventListener("click", (e) => {
+        if (e.target === letterModal) closeLetterModal();
+      });
+
+      /* -----------------------------------------------------------------------
+         9. ENGINE HẠT 3D BẰNG THREE.JS (TỰ HỒI PHỤC NẾU THIẾT BỊ THIẾU WEBGL)
+      ----------------------------------------------------------------------- */
+      const heartCanvas = document.getElementById("heartCanvas");
+      const heartStage = document.getElementById("heartStage");
+      const webglFallbackHeart = document.getElementById("webglFallbackHeart");
+
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let heartPoints = null;
+      let floorPoints = null;
+      let heartGeo = null;
+      let mainGroup = null;
+
+      const PARTICLE_COUNT = 2600;
+      const targetsIntro = new Float32Array(PARTICLE_COUNT * 3);
+      const targetsHeart = new Float32Array(PARTICLE_COUNT * 3);
+      const targetsEnv = new Float32Array(PARTICLE_COUNT * 3);
+      const currentPos = new Float32Array(PARTICLE_COUNT * 3);
+      const currentCol = new Float32Array(PARTICLE_COUNT * 3);
+      const colGold = new Float32Array(PARTICLE_COUNT * 3);
+      const colRed = new Float32Array(PARTICLE_COUNT * 3);
+      const colEnv = new Float32Array(PARTICLE_COUNT * 3);
+
+      let targetRotX = 0.08;
+      let targetRotY = 0;
+      let curRotX = 0.08;
+      let curRotY = 0;
+      let isDragging = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragMovedDist = 0;
+      let elapsedTime = 0;
+
+      // Vẽ hạt tròn phát sáng mềm trực tiếp trên Canvas (không dùng URL ảnh ngoài)
+      function createGlowSpriteTexture() {
+        const size = 64;
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+        grad.addColorStop(0.28, "rgba(255, 232, 188, 0.85)");
+        grad.addColorStop(0.65, "rgba(255, 175, 120, 0.25)");
+        grad.addColorStop(1, "rgba(255, 120, 90, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function computeParticleShapes() {
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const i3 = i * 3;
+
+          // 1) Dạng Intro: vòm xoáy ánh sáng vàng vươn lên từ mặt phẳng
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.pow(Math.random(), 0.72) * 5.2;
+          const domeY = Math.cos((radius / 5.2) * Math.PI * 0.5) * 3.1 - 1.6 + (Math.random() - 0.5) * 0.5;
+          targetsIntro[i3] = Math.cos(angle) * radius;
+          targetsIntro[i3 + 1] = domeY;
+          targetsIntro[i3 + 2] = Math.sin(angle) * radius * 0.7;
+
+          // 2) Dạng Trái Tim 3D đầy đặn & phát sáng
+          const t = Math.random() * Math.PI * 2;
+          const fill = Math.pow(Math.random(), 0.42);
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+          const zThick = 5.4 * Math.sqrt(Math.max(0.05, 1 - fill * fill * 0.76));
+          const hz = (Math.random() - 0.5) * 2 * zThick;
+          targetsHeart[i3] = hx * 0.145 * fill;
+          targetsHeart[i3 + 1] = (hy + 2.2) * 0.145 * fill;
+          targetsHeart[i3 + 2] = hz * 0.145;
+
+          // 3) Dạng Phong Bì Thư 3D (viền chữ nhật + nếp gấp chữ V + lấp lánh bên trong)
+          const ew = 5.1;
+          const eh = 3.25;
+          const pick = Math.random();
+          let ex = 0;
+          let ey = 0;
+          let ez = (Math.random() - 0.5) * 0.18;
+          if (pick < 0.34) {
+            // Viền ngoài hình chữ nhật
+            const edge = Math.floor(Math.random() * 4);
+            const u = Math.random() - 0.5;
+            if (edge === 0) { ex = u * ew; ey = eh / 2; }
+            else if (edge === 1) { ex = u * ew; ey = -eh / 2; }
+            else if (edge === 2) { ex = -ew / 2; ey = u * eh; }
+            else { ex = ew / 2; ey = u * eh; }
+          } else if (pick < 0.62) {
+            // Hai cạnh nắp tam giác chữ V trên
+            const s = Math.random();
+            const side = Math.random() < 0.5 ? -1 : 1;
+            ex = side * (ew / 2) * (1 - s);
+            ey = (eh / 2) * (1 - s) - 0.22 * s;
+            ez += 0.08;
+          } else if (pick < 0.78) {
+            // Hai đường gấp chéo phía dưới
+            const s = Math.random();
+            const side = Math.random() < 0.5 ? -1 : 1;
+            ex = side * (ew / 2) * (1 - s * 0.62);
+            ey = -eh / 2 + s * (eh * 0.45);
+          } else {
+            // Bụi vàng lung linh phủ nhẹ bên trong phong bì
+            ex = (Math.random() - 0.5) * ew * 0.94;
+            ey = (Math.random() - 0.5) * eh * 0.92;
+            ez -= 0.06;
+          }
+          targetsEnv[i3] = ex;
+          targetsEnv[i3 + 1] = ey;
+          targetsEnv[i3 + 2] = ez;
+
+          // Khởi tạo vị trí ban đầu dưới thấp để hội tụ đi lên
+          currentPos[i3] = targetsIntro[i3] * 1.1;
+          currentPos[i3 + 1] = targetsIntro[i3 + 1] - 1.2;
+          currentPos[i3 + 2] = targetsIntro[i3 + 2];
+
+          // Bảng màu từng pha
+          const warm = 0.8 + Math.random() * 0.2;
+          colGold[i3] = warm;
+          colGold[i3 + 1] = 0.72 + Math.random() * 0.2;
+          colGold[i3 + 2] = 0.28 + Math.random() * 0.24;
+
+          colRed[i3] = 0.96 + Math.random() * 0.04;
+          colRed[i3 + 1] = 0.09 + Math.random() * 0.2;
+          colRed[i3 + 2] = 0.16 + Math.random() * 0.2;
+
+          colEnv[i3] = 1.0;
+          colEnv[i3 + 1] = 0.8 + Math.random() * 0.16;
+          colEnv[i3 + 2] = 0.45 + Math.random() * 0.28;
+
+          currentCol[i3] = colGold[i3];
+          currentCol[i3 + 1] = colGold[i3 + 1];
+          currentCol[i3 + 2] = colGold[i3 + 2];
+        }
+      }
+
+      function initHeartScene() {
+        if (state.heartSceneReady || state.webglFailed) return;
+        try {
+          if (typeof THREE === "undefined") {
+            throw new Error("Three.js chưa tải được.");
+          }
+
+          scene = new THREE.Scene();
+          const w = heartStage.clientWidth || window.innerWidth || 800;
+          const h = heartStage.clientHeight || window.innerHeight || 600;
+          camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+          camera.position.set(0, 0.2, 9.6);
+
+          renderer = new THREE.WebGLRenderer({ canvas: heartCanvas, antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+
+          const glowTex = createGlowSpriteTexture();
+          mainGroup = new THREE.Group();
+          scene.add(mainGroup);
+
+          computeParticleShapes();
+
+          heartGeo = new THREE.BufferGeometry();
+          heartGeo.setAttribute("position", new THREE.BufferAttribute(currentPos, 3));
+          heartGeo.setAttribute("color", new THREE.BufferAttribute(currentCol, 3));
+
+          const heartMat = new THREE.PointsMaterial({
+            size: 0.17,
+            map: glowTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+          heartPoints = new THREE.Points(heartGeo, heartMat);
+          mainGroup.add(heartPoints);
+
+          // Sàn hạt lấp lánh bên dưới trái tim giống hiệu ứng thiên hà trong video
+          const floorCount = 900;
+          const floorPos = new Float32Array(floorCount * 3);
+          const floorCol = new Float32Array(floorCount * 3);
+          for (let i = 0; i < floorCount; i++) {
+            const i3 = i * 3;
+            const r = Math.sqrt(Math.random()) * 11;
+            const a = Math.random() * Math.PI * 2;
+            floorPos[i3] = Math.cos(a) * r;
+            floorPos[i3 + 1] = -2.9 + Math.sin(r * 0.7) * 0.12 + (Math.random() - 0.5) * 0.2;
+            floorPos[i3 + 2] = Math.sin(a) * r * 0.75 - 1.2;
+
+            floorCol[i3] = 0.95;
+            floorCol[i3 + 1] = 0.42 + Math.random() * 0.35;
+            floorCol[i3 + 2] = 0.36 + Math.random() * 0.26;
+          }
+          const floorGeo = new THREE.BufferGeometry();
+          floorGeo.setAttribute("position", new THREE.BufferAttribute(floorPos, 3));
+          floorGeo.setAttribute("color", new THREE.BufferAttribute(floorCol, 3));
+          const floorMat = new THREE.PointsMaterial({
+            size: 0.12,
+            map: glowTex,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.62,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+          floorPoints = new THREE.Points(floorGeo, floorMat);
+          scene.add(floorPoints);
+
+          state.heartSceneReady = true;
+          heartResize();
+        } catch (err) {
+          state.webglFailed = true;
+          webglFallbackHeart.classList.add("active");
+        }
+      }
+
+      function clearHeartTimers() {
+        heartPhaseTimers.forEach((id) => clearTimeout(id));
+        heartPhaseTimers = [];
+      }
+
+      function setHeartPhaseUI(phase) {
+        state.heartPhase = phase;
+        if (phase === "intro") {
+          orbitLayer.classList.remove("visible");
+          openEnvelopeBtn.classList.add("hidden");
+          openEnvelopeBtn.classList.remove("inline-flex");
+          heartPromptText.textContent = "Những hạt sáng vàng đang hội tụ...";
+        } else if (phase === "goldHeart") {
+          orbitLayer.classList.remove("visible");
+          openEnvelopeBtn.classList.add("hidden");
+          openEnvelopeBtn.classList.remove("inline-flex");
+          heartPromptText.textContent = "Trái tim vàng đang tỏa sáng dành riêng cho em ♥";
+        } else if (phase === "redHeart") {
+          orbitLayer.classList.add("visible");
+          openEnvelopeBtn.classList.remove("hidden");
+          openEnvelopeBtn.classList.add("inline-flex");
+          openEnvelopeBtnText.textContent = "Chạm vào trái tim / Hóa phong bì";
+          heartPromptText.textContent = "Chạm vào trái tim để mở thư ♥";
+        } else if (phase === "envelope") {
+          orbitLayer.classList.remove("visible");
+          openEnvelopeBtn.classList.remove("hidden");
+          openEnvelopeBtn.classList.add("inline-flex");
+          openEnvelopeBtnText.textContent = "Mở bức thư ngay";
+          heartPromptText.textContent = "Chạm vào phong bì vàng để đọc lời nhắn ♥";
+        }
+      }
+
+      function enterHeartExperience() {
+        clearHeartTimers();
+        initHeartScene();
+        heartResize();
+
+        if (state.webglFailed) {
+          setHeartPhaseUI("redHeart");
+          return;
+        }
+
+        // Đặt lại vị trí hạt để chạy chuỗi Intro -> Trái tim vàng -> Trái tim đỏ
+        for (let i = 0; i < PARTICLE_COUNT * 3; i++) {
+          currentPos[i] = targetsIntro[i] * 1.18 + (Math.random() - 0.5) * 0.4;
+        }
+        if (heartGeo) heartGeo.attributes.position.needsUpdate = true;
+
+        targetRotX = 0.08;
+        targetRotY = 0;
+        setHeartPhaseUI("intro");
+
+        heartPhaseTimers.push(setTimeout(() => {
+          if (state.activeView === "heart") setHeartPhaseUI("goldHeart");
+        }, 1600));
+
+        heartPhaseTimers.push(setTimeout(() => {
+          if (state.activeView === "heart") setHeartPhaseUI("redHeart");
+        }, 3900));
+      }
+
+      function triggerEnvelopeOrLetter() {
+        if (state.heartPhase === "intro" || state.heartPhase === "goldHeart") {
+          clearHeartTimers();
+          setHeartPhaseUI("redHeart");
+          return;
+        }
+        if (state.heartPhase === "redHeart") {
+          clearHeartTimers();
+          setHeartPhaseUI("envelope");
+          targetRotX = 0.04;
+          targetRotY = 0;
+          return;
+        }
+        if (state.heartPhase === "envelope") {
+          openLetterModal();
+        }
+      }
+
+      openEnvelopeBtn.addEventListener("click", triggerEnvelopeOrLetter);
+      document.getElementById("replayHeartBtn").addEventListener("click", enterHeartExperience);
+
+      // Xử lý kéo chuột / vuốt tay xoay góc nhìn 3D & chạm nhẹ để mở phong bì/bức thư
+      function pointerDown(x, y) {
+        isDragging = true;
+        dragStartX = x;
+        dragStartY = y;
+        dragMovedDist = 0;
+      }
+
+      function pointerMove(x, y) {
+        if (!isDragging) return;
+        const dx = x - dragStartX;
+        const dy = y - dragStartY;
+        dragMovedDist += Math.hypot(dx, dy);
+        dragStartX = x;
+        dragStartY = y;
+        targetRotY = Math.max(-0.9, Math.min(0.9, targetRotY + dx * 0.0055));
+        targetRotX = Math.max(-0.45, Math.min(0.55, targetRotX + dy * 0.0045));
+      }
+
+      function pointerUp() {
+        if (!isDragging) return;
+        isDragging = false;
+        if (dragMovedDist < 10) {
+          triggerEnvelopeOrLetter();
+        }
+      }
+
+      heartStage.addEventListener("mousedown", (e) => pointerDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => pointerMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", pointerUp);
+
+      heartStage.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) pointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      heartStage.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1) pointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      heartStage.addEventListener("touchend", pointerUp, { passive: true });
+
+      function heartResize() {
+        if (!renderer || !camera) return;
+        const w = heartStage.clientWidth || window.innerWidth;
+        const h = heartStage.clientHeight || window.innerHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        // Thu nhỏ nhẹ góc nhìn khi màn hình dọc để trái tim luôn gọn đẹp
+        camera.position.z = w < 640 ? 12.2 : w < 900 ? 10.6 : 9.4;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      function resizeAll() {
+        renderFlipbook(false);
+        heartResize();
+      }
+
+      window.addEventListener("resize", resizeAll);
+
+      // Vòng lặp vẽ mượt mà
+      function animateLoop() {
+        requestAnimationFrame(animateLoop);
+        if (state.activeView !== "heart" || !state.heartSceneReady || !renderer) return;
+
+        elapsedTime += 0.016;
+
+        let targetPosArr = targetsIntro;
+        let targetColArr = colGold;
+        let posLerp = 0.05;
+        let colLerp = 0.045;
+
+        if (state.heartPhase === "goldHeart") {
+          targetPosArr = targetsHeart;
+          targetColArr = colGold;
+          posLerp = 0.055;
+        } else if (state.heartPhase === "redHeart") {
+          targetPosArr = targetsHeart;
+          targetColArr = colRed;
+          posLerp = 0.068;
+          colLerp = 0.055;
+        } else if (state.heartPhase === "envelope") {
+          targetPosArr = targetsEnv;
+          targetColArr = colEnv;
+          posLerp = 0.065;
+          colLerp = 0.06;
+        }
+
+        const posAttr = heartGeo.attributes.position.array;
+        const colAttr = heartGeo.attributes.color.array;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const i3 = i * 3;
+          const shimmer = Math.sin(elapsedTime * 1.6 + i * 0.13) * 0.012;
+          posAttr[i3] += (targetPosArr[i3] - posAttr[i3]) * posLerp + shimmer;
+          posAttr[i3 + 1] += (targetPosArr[i3 + 1] - posAttr[i3 + 1]) * posLerp;
+          posAttr[i3 + 2] += (targetPosArr[i3 + 2] - posAttr[i3 + 2]) * posLerp;
+
+          colAttr[i3] += (targetColArr[i3] - colAttr[i3]) * colLerp;
+          colAttr[i3 + 1] += (targetColArr[i3 + 1] - colAttr[i3 + 1]) * colLerp;
+          colAttr[i3 + 2] += (targetColArr[i3 + 2] - colAttr[i3 + 2]) * colLerp;
+        }
+        heartGeo.attributes.position.needsUpdate = true;
+        heartGeo.attributes.color.needsUpdate = true;
+
+        // Xoay nhẹ tự nhiên khi người dùng không kéo tay
+        if (!isDragging) {
+          targetRotY = Math.sin(elapsedTime * 0.35) * (state.heartPhase === "envelope" ? 0.1 : 0.24);
+        }
+        curRotX += (targetRotX - curRotX) * 0.08;
+        curRotY += (targetRotY - curRotY) * 0.08;
+        mainGroup.rotation.x = curRotX;
+        mainGroup.rotation.y = curRotY;
+
+        // Nhịp đập mềm mại cho trái tim
+        if (state.heartPhase === "redHeart" || state.heartPhase === "goldHeart") {
+          const pulse = Math.pow(Math.max(0, Math.sin(elapsedTime * 2.5)), 4) * 0.065;
+          mainGroup.scale.setScalar(1 + pulse);
+        } else {
+          mainGroup.scale.lerp(new THREE.Vector3(1, 1, 1), 0.08);
+        }
+
+        if (floorPoints) {
+          floorPoints.rotation.y = elapsedTime * 0.04;
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      /* -----------------------------------------------------------------------
+         10. MODAL CHỌN NHẠC MỚI, ẢNH & CHẾ ĐỘ 10 / 18 TRANG
+      ----------------------------------------------------------------------- */
+      const mediaModal = document.getElementById("mediaModal");
+      const mediaStatusText = document.getElementById("mediaStatusText");
+      const audioFileInput = document.getElementById("audioFileInput");
+      const photosFileInput = document.getElementById("photosFileInput");
+
+      
+      document.getElementById("closeMediaBtn").addEventListener("click", () => mediaModal.classList.remove("open"));
+      mediaModal.addEventListener("click", (e) => {
+        if (e.target === mediaModal) mediaModal.classList.remove("open");
+      });
+
+      audioFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (state.customAudioUrl) URL.revokeObjectURL(state.customAudioUrl);
+        state.customAudioUrl = URL.createObjectURL(file);
+        bgMusic.src = state.customAudioUrl;
+        state.audioAvailable = true;
+        tryPlayMusic(false);
+        mediaStatusText.textContent = `Đã gắn nhạc mới: ${file.name}`;
+        showToast("Đã nạp bài nhạc mới thành công!");
+      });
+
+      photosFileInput.addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        // Sắp xếp tự nhiên theo tên file (p01, p02, ..., p10)
+        files.sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+
+        state.customPhotoUrls.forEach((u) => URL.revokeObjectURL(u));
+        state.customPhotoUrls = [];
+
+        const limit = Math.min(files.length, 17);
+        photosData = DEFAULT_PHOTOS.map((p) => ({ ...p }));
+        for (let i = 0; i < limit; i++) {
+          const url = URL.createObjectURL(files[i]);
+          state.customPhotoUrls.push(url);
+          photosData[i].src = url;
+        }
+
+        state.activePhotoCount = limit;
+        state.desktopSheetIndex = 1;
+        state.mobileLeafIndex = 0;
+        updateDynamicCountLabels();
+        renderFlipbook(true);
+        refreshOrbitPhotosAndLetter();
+        mediaStatusText.textContent = `Đã nạp ${limit} ảnh từ máy thành công.`;
+        showToast(`Đã cập nhật ${limit} ảnh vào album & trái tim 3D!`);
+      });
+
+      document.getElementById("mode10Btn").addEventListener("click", () => {
+        state.activePhotoCount = 10;
+        state.desktopSheetIndex = 1;
+        state.mobileLeafIndex = 0;
+        updateDynamicCountLabels();
+        renderFlipbook(true);
+        refreshOrbitPhotosAndLetter();
+        mediaStatusText.textContent = "Đang bật chế độ 10 ảnh (bộ bạn mới gửi).";
+      });
+
+      document.getElementById("mode18Btn").addEventListener("click", () => {
+        state.activePhotoCount = 17;
+        state.desktopSheetIndex = 1;
+        state.mobileLeafIndex = 0;
+        updateDynamicCountLabels();
+        renderFlipbook(true);
+        refreshOrbitPhotosAndLetter();
+        mediaStatusText.textContent = "Đang bật chế độ 17 ảnh (photos/p01.jpg – p17.jpg).";
+      });
+
+      document.getElementById("resetMediaBtn").addEventListener("click", () => {
+        state.customPhotoUrls.forEach((u) => URL.revokeObjectURL(u));
+        state.customPhotoUrls = [];
+        photosData = DEFAULT_PHOTOS.map((p) => ({ ...p }));
+        state.activePhotoCount = 17;
+        state.desktopSheetIndex = 1;
+        state.mobileLeafIndex = 0;
+
+        if (state.customAudioUrl) {
+          URL.revokeObjectURL(state.customAudioUrl);
+          state.customAudioUrl = null;
+          bgMusic.pause();
+          bgMusic.src = AUDIO_URL;
+          state.audioAvailable = true;
+        }
+
+        audioFileInput.value = "";
+        photosFileInput.value = "";
+        updateDynamicCountLabels();
+        renderFlipbook(true);
+        refreshOrbitPhotosAndLetter();
+        updateMusicUI();
+        mediaStatusText.textContent = "Đã đặt lại mặc định: 17 ảnh (photos/p01.jpg – p17.jpg).";
+        showToast("Đã đặt lại đường dẫn ảnh và nhạc mặc định.");
+      });
+
+      /* -----------------------------------------------------------------------
+         11. KHỞI ĐỘNG KHI TRANG TẢI XONG
+      ----------------------------------------------------------------------- */
+      window.onload = function () {
+        updateCoverLockUI();
+        updateDynamicCountLabels();
+        spawnFloatingBgHearts();
+        renderFlipbook(true);
+        refreshOrbitPhotosAndLetter();
+        updateMusicUI();
+        animateLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
